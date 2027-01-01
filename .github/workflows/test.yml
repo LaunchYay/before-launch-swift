@@ -1,0 +1,27 @@
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        swift: ["5.9", "6.1"]
+    container: swift:${{ matrix.swift }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: swift package dump-package > /dev/null
+      - run: swift build -Xswiftc -warnings-as-errors
+      - run: swift test
+      - name: the command, and the plugin in a package of its own
+        run: |
+          S=Tests/BeforeLaunchTests/site
+          swift run -q before-launch $S/good.html
+          swift run -q before-launch $S | tail -3
+          mkdir -p /tmp/blog/Sources/Blog && cp -r $S /tmp/blog/Build && cd /tmp/blog
+          echo 'print("hello")' > Sources/Blog/main.swift
+          printf '// swift-tools-version:5.9\nimport PackageDescription\nlet package = Package(name: "Blog", dependencies: [.package(path: "%s")], targets: [.executableTarget(name: "Blog")])\n' "$GITHUB_WORKSPACE" > Package.swift
+          swift package check-site Build/good.html
+          ! swift package check-site --github Build
