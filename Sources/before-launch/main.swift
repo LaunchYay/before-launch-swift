@@ -58,13 +58,6 @@ for path in paths {
 let here = FileManager.default.currentDirectoryPath + "/"
 for i in pages.indices where pages[i].path.hasPrefix(here) { pages[i].path.removeFirst(here.count) }
 
-if github { annotate(pages) } else { tell(pages) }
-let all = pages.flatMap(\.findings)
-let mend = all.filter { $0.level == .mend }.count
-print("\(pages.count) page\(pages.count == 1 ? "" : "s") read, \(mend) to mend, \(all.count - mend) to look at.")
-if pages.isEmpty { complain("There is no .html file here. Build the site first?") }
-exit(mend > 0 || (strict && all.count > mend) ? 1 : 0)
-
 /// Page by page. What stands in more than `often` pages comes from their layout, so it is told once.
 func tell(_ pages: [BeforeLaunch.Page]) {
     struct Key: Hashable { var level: BeforeLaunch.Level, what: String }
@@ -100,3 +93,10 @@ func annotate(_ pages: [BeforeLaunch.Page]) {
         }
     }
 }
+
+if github { annotate(pages) } else { tell(pages) }
+let all = pages.flatMap(\.findings)
+let mend = all.filter { $0.level == .mend }.count
+print("\(pages.count) page\(pages.count == 1 ? "" : "s") read, \(mend) to mend, \(all.count - mend) to look at.")
+if pages.isEmpty { complain("There is no .html file here. Build the site first?") }
+exit(mend > 0 || (strict && all.count > mend) ? 1 : 0)
